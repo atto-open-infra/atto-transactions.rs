@@ -22,7 +22,7 @@ fn main() {
                 }
             }
         }
-        req.apply(&tx, PreparedBy(id)).unwrap();
+        req.prepare_outbox(&tx, id).unwrap();
         loop {
             match req.apply(&tx, Resolve).unwrap() {
                 Outcome::Unknown => thread::sleep(Duration::from_millis(1)),
@@ -33,6 +33,7 @@ fn main() {
                 Outcome::Aborted => panic!(),
             }
         }
+        assert_eq!(req.recover_outbox(&tx, id).unwrap(), Outcome::Committed);
         println!("worker {id}: committed");
     } else {
         std::fs::create_dir_all(&tx).unwrap();
@@ -50,6 +51,14 @@ fn main() {
         for mut c in children {
             assert!(c.wait().unwrap().success());
         }
+        assert_eq!(
+            std::fs::read_dir(&tx)
+                .unwrap()
+                .filter_map(Result::ok)
+                .filter(|e| e.path().extension().is_some_and(|x| x == "outbox"))
+                .count(),
+            3
+        );
         let s = try_acquire(&counter).unwrap().snapshot().unwrap();
         assert_eq!((s.epoch(), s.revision(), s.value()), (61, 60, 60));
         assert_eq!(req.apply(&tx, Abort).unwrap(), Outcome::Committed);

@@ -2,7 +2,7 @@
 
 Distributed atomic transaction coordination. Public reusable component of [Atto Open Infra](https://github.com/atto-open-infra). Local Linux coordinator journal implemented. Networked participants and replication remain planned.
 
-Run `cargo test` on Linux with Rust 1.89+. Use a dedicated stable private directory with directory locking, atomic rename and sync. Never delete, replace, corrupt or roll back records. Retention grows with transactions. Each request binds a unique ID, 1–64 participant IDs and up to 64 KiB of canonical request bytes. Authenticate votes externally and persist participant intents before PreparedBy. After I/O errors resolve by identical request. Unknown covers missing and incomplete records. Prepared is undecided. Always inspect the returned decision, even on abort. This journal does not validate reads, send notifications, apply writes or implement participant storage.
+Run `cargo test` on Linux with Rust 1.89+. Use a dedicated stable private directory with directory locking, atomic rename and sync. Never delete, replace, corrupt or roll back records. Retention grows with transactions. Each request binds a unique ID, 1–64 participant IDs and up to 64 KiB of canonical request bytes. Authenticate votes externally and persist participant intents before PreparedBy. After I/O errors resolve by identical request. Unknown covers missing and incomplete records. Prepared is undecided. Always inspect the returned decision, even on abort. This journal does not validate reads, send notifications, apply writes or implement general participant storage.
 
 ## Architecture and API
 
@@ -50,6 +50,17 @@ Build commands will be documented once code exists. Follow organization governan
 Run `sh integration/run.sh` with sibling atto-locks.rs at
 `8a2431bb785205d431d712657c52e4a837049d6e` or pass its absolute checkout
 path. Five trials each start three processes, verify 60 guarded increments
-and check agreement after three simulated prepare votes and a late abort.
+and check agreement after three durable outbox intents and a late abort.
 Counter increments are independent of the transaction. This tests neither
 atomic multi-store writes nor cross-machine consensus.
+
+## Local outbox participants
+
+Use prepare_outbox for every member in one trusted journal directory.
+It syncs the immutable participant intent before voting. After a crash retry
+prepare with the same request and member. After a commit run recover_outbox
+for every member, including those that may already have completed. The result
+is one immutable outbox file per transaction and member. An aborted intent is
+inert. Keep all records. Only the outbox protocol owns these entries. Never
+mix raw PreparedBy votes with this protocol. Delivery beyond the directory
+requires receiver deduplication. There is no atomic visibility across files.

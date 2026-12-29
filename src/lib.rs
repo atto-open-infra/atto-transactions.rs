@@ -24,6 +24,7 @@ pub enum Action {
     Resolve,
 }
 
+pub mod participant;
 pub struct Request {
     id: u128,
     members: Vec<u64>,
