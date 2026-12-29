@@ -44,3 +44,12 @@ Build commands will be documented once code exists. Follow organization governan
 - Pin and review dependencies, use least-privilege CI, prohibit secret leakage and require reproducible negative tests.
 - Enforce the Python blacklist in CI, including tracked source and build dependencies; documentation alone is not enforcement.
 - Record AI model/flavor in commits and PR metadata. Require reviewed changes and explicit evidence before release.
+
+## Three-process host check
+
+Run `sh integration/run.sh` with sibling atto-locks.rs at
+`8a2431bb785205d431d712657c52e4a837049d6e` or pass its absolute checkout
+path. Five trials each start three processes, verify 60 guarded increments
+and check agreement after three simulated prepare votes and a late abort.
+Counter increments are independent of the transaction. This tests neither
+atomic multi-store writes nor cross-machine consensus.
