@@ -1,6 +1,8 @@
 # atto-transactions.rs
 
-Distributed atomic transaction coordination. Public reusable component of [Atto Open Infra](https://github.com/atto-open-infra). Initial design; capabilities below are planned, not verified.
+Distributed atomic transaction coordination. Public reusable component of [Atto Open Infra](https://github.com/atto-open-infra). Local Linux coordinator journal implemented. Networked participants and replication remain planned.
+
+Run `cargo test` on Linux with Rust 1.89+. Use a dedicated stable private directory with directory locking, atomic rename and sync. Never delete, replace, corrupt or roll back records. Retention grows with transactions. Each request binds a unique ID, 1–64 participant IDs and up to 64 KiB of canonical request bytes. Authenticate votes externally and persist participant intents before PreparedBy. After I/O errors resolve by identical request. Unknown covers missing and incomplete records. Prepared is undecided. Always inspect the returned decision, even on abort. This journal does not validate reads, send notifications, apply writes or implement participant storage.
 
 ## Architecture and API
 
